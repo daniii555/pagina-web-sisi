@@ -1,0 +1,8 @@
+/* Captura panorámica: no alterar la relación de aspecto ni superponer carteles. */
+#mapStage{aspect-ratio:1052/538!important}
+#mapStage .satellite{object-fit:fill!important}
+#originMarker rect,#originMarker text,#originMarker path{display:none!important}
+#mapSvg .origin-marker circle{pointer-events:none}
+#mapSvg .spot-pin{stroke-width:2.5px}
+#mapSvg .route-line{stroke-width:5px}
+#mapSvg .route-halo{stroke-width:9px}

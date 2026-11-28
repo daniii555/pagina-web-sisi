@@ -90,12 +90,12 @@
 })();
 
 
-/* Mapa fijo: la captura y las rutas comparten el encuadre 698 × 500. */
+/* Mapa fijo: la captura y las rutas comparten el encuadre 1052 × 538. */
 (()=>{
  const v=document.getElementById('mapViewport'),s=document.getElementById('mapStage');if(!v||!s)return;
  const css=document.createElement('style');css.textContent=`
  #mapViewport{position:relative;overflow:hidden!important;height:auto!important;touch-action:pan-y;cursor:default}
- #mapStage{position:relative!important;width:100%!important;height:auto!important;min-width:0!important;aspect-ratio:698/500;transform:none!important;user-select:none}
+ #mapStage{position:relative!important;width:100%!important;height:auto!important;min-width:0!important;aspect-ratio:1052/538;transform:none!important;user-select:none}
  #mapStage .satellite{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
  #mapSvg{position:absolute;inset:0;width:100%;height:100%}
  .scroll-hint,.map-controls,.map-crosshair{display:none!important}

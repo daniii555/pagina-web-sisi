@@ -2,10 +2,17 @@
 
 const PLACE_GROUPS=[{heading:'FACULTADES Y CARRERAS',places:[
 {id:'medicina',title:'Medicina',desc:'Bloque de aulas · sector identificable',icon:'✚'},
-{id:'empresariales',title:'Facultad de Ciencias Empresariales',desc:'Edificio identificado en el mapa',icon:'▣'},
+{id:'empresariales',title:'Facultad de Ciencias Empresariales',desc:'Sector aproximado junto al laboratorio',icon:'▣'},
 {id:'sociales',title:'Facultad de Ciencias Sociales',desc:'Edificio identificado en el mapa',icon:'▣'},
-{id:'civil',title:'Facultad de Ingeniería Civil',desc:'Edificio identificado en el mapa',icon:'▤'}]},
-{heading:'LABORATORIOS Y ESPACIOS',places:[{id:'laboratorio',title:'Laboratorio 1 · Empresariales',desc:'Laboratorio identificado en el mapa',icon:'◈'},{id:'plaza',title:'Plazoleta central',desc:'Referencia central aproximada',icon:'◎'}]}];
+{id:'quimicas',title:'Ciencias Químicas',desc:'Unidad académica identificada · ruta web',icon:'▣'},
+{id:'civil',title:'Facultad de Ingeniería Civil',desc:'Edificio identificado en el mapa',icon:'▤'},
+{id:'sistemas',title:'Carrera de Ingeniería de Sistemas',desc:'Carrera identificada · ruta web',icon:'▤'}]},
+{heading:'LABORATORIOS Y ESPACIOS',places:[
+{id:'laboratorio',title:'Laboratorio 1 · Empresariales',desc:'Laboratorio identificado en el mapa',icon:'◈'},
+{id:'bienestar',title:'Unidad de Bienestar Estudiantil',desc:'Servicio identificado · ruta web',icon:'◎'},
+{id:'auditorio_antiguo',title:'Antiguo Salón Auditorium',desc:'Espacio identificado · ruta web',icon:'◎'},
+{id:'auditorio_principal',title:'Salón Auditorium Principal',desc:'Espacio identificado · ruta web',icon:'◎'},
+{id:'plaza',title:'Plazoleta central',desc:'Referencia central aproximada',icon:'◎'}]}];
 PLACE_GROUPS.flatMap(g=>g.places).forEach(p=>{p.pin=CAMPUS_GPS.nodes[p.id];p.route=CAMPUS_GPS.route('entrada',p.id);});
 const places = Object.fromEntries(PLACE_GROUPS.flatMap(g=>g.places.map(p=>[p.id,p])));
 window.ORIENTA_PLACES = places;

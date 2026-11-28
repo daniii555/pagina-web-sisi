@@ -10,9 +10,9 @@
 <link href="./assets/style.css?v=4" rel="stylesheet"/>
 <script src="./assets/config.js"></script>
 <script defer="" src="./assets/qr-core.js"></script>
-<script defer src="./assets/campus-gps.js?v=1"></script>
-<script defer src="./assets/app.js?v=5-origen-manual"></script>
-<script defer="" src="./assets/nav.js?v=7-mapa-fijo"></script>
+<script defer src="./assets/campus-gps.js?v=mapa20261128"></script>
+<script defer src="./assets/app.js?v=mapa20261128"></script>
+<script defer="" src="./assets/nav.js?v=mapa20261128"></script>
 
 <script defer="" src="./assets/paki.js"></script>
 <link href="assets/proyecto-scoped.css" rel="stylesheet"/><link href="assets/unificado.css?v=publico3" rel="stylesheet"/><script defer="True" src="assets/proyecto-config.js?v=4-retratos"></script><script defer="True" src="assets/proyecto.js?v=publico4"></script><script defer="True" src="assets/experiencia.js?v=historia2"></script><script defer="True" src="assets/materiales.js"></script><script defer="True" src="assets/admin.js?v=publico4"></script><style>.expo-content .teachers{margin-top:34px;padding-top:28px;border-top:1px solid #dce6f4}.expo-content .teachers>h3{font-size:clamp(24px,3vw,32px);margin:8px 0 20px;color:#14294b}.expo-content .teachers-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.expo-content .teachers-grid .teacher-card{display:flex;flex-direction:column;align-items:center;text-align:center;padding:22px 16px;border-top:3px solid #2156b0;gap:14px;background:#f7faff}.expo-content .teacher-card img{width:110px;height:150px;object-fit:cover;border-radius:12px;background:white;border:1px solid #dce6f4}.expo-content .teacher-card h4{font-size:18px;margin:8px 0 4px;color:#14294b}.expo-content .teacher-card p{margin:0;color:#526781;font-size:13px}.expo-content .teacher-subject{display:block;color:#2156b0;font-weight:750;font-size:13px}.expo-content .teacher-card:hover{transform:translateY(-3px);border-color:#a7c5f0}@media(max-width:760px){.expo-content .teachers-grid{grid-template-columns:1fr}.expo-content .teachers-grid .teacher-card{flex-direction:row;text-align:left;gap:18px;padding:16px}.expo-content .teacher-card img{width:88px;height:120px;flex-shrink:0}}</style><style id="public-photos">
@@ -48,7 +48,7 @@
 #monitoreo #lectura{font-size:13px;overflow-wrap:anywhere}
 .origin-note{color:#526781;font-size:12px;margin:6px 0}
 @media(max-width:720px){.expo-content .about-photo.project-brand{padding:18px}.expo-content .project-brand img{max-width:360px}}
-</style><script defer src="assets/galeria-local.js?v=1"></script><link id="guia-local-css" rel="stylesheet" href="assets/guia/guia.css?v=3"/><script defer src="assets/guia/guia.js?v=3"></script></head>
+</style><script defer src="assets/galeria-local.js?v=1"></script><link id="guia-local-css" rel="stylesheet" href="assets/guia/guia.css?v=3"/><script defer src="assets/guia/guia.js?v=3"></script><link id="mapa-local-css" rel="stylesheet" href="assets/mapa-local.css?v=1"/></head>
 <body>
 <div class="shell">
 <header class="topbar">
@@ -70,8 +70,8 @@
 <div class="workspace-head"><div><span class="kicker">MAPA INTERACTIVO</span><h2>Encuentra tu destino</h2><p>Ubicación de sectores sobre la vista satelital del campus.</p></div><div class="head-tools"><button class="ghost-button" id="btnReset">↻ Reiniciar</button></div></div>
 <div class="origin-controls"><div><label for="originSelect">¿Desde dónde sales?</label><select id="originSelect"><option value="entrada">Entrada principal (aprox.)</option></select></div><p class="origin-note">Selecciona el punto de partida en la lista.</p></div><div class="map-panel">
 <div class="map-topline"><span class="map-legend"><i class="legend-origen"></i> Inicio aproximado</span><span class="map-legend"><i class="legend-destino"></i> Sector identificado</span><span class="map-legend"><i class="legend-ruta"></i> Ruta ilustrativa</span></div>
-<div class="map-viewport" id="mapViewport"><div class="map-stage" id="mapStage"><img alt="Captura satelital de un sector del campus principal de la UTMACH" class="satellite" draggable="false" src="./assets/campus_referencia.png?v=4"/>
-<svg aria-label="Mapa anotado con edificios, origen y ruta ilustrativa" id="mapSvg" role="img" viewBox="0 0 698 500">
+<div class="map-viewport" id="mapViewport"><div class="map-stage" id="mapStage"><img alt="Captura satelital de un sector del campus principal de la UTMACH" class="satellite" draggable="false" src="./assets/campus_referencia.png?v=mapa20261128"/>
+<svg aria-label="Mapa anotado con edificios, origen y ruta ilustrativa" id="mapSvg" role="img" viewBox="0 0 1052 538">
 <defs>
 <filter height="160%" id="routeGlow" width="160%" x="-30%" y="-30%"><fegaussianblur stddeviation="4"></fegaussianblur></filter>
 <pattern height="12" id="routeHatch" patterntransform="rotate(45)" patternunits="userSpaceOnUse" width="12"><rect fill="#2979ff" height="12" opacity=".08" width="12"></rect><path d="M0 0v12" opacity=".24" stroke="#2979ff" stroke-width="3"></path></pattern>
@@ -79,7 +79,7 @@
 <polyline class="route-halo" id="routeHalo" points=""></polyline>
 <polyline class="route-line" id="routeLine" points=""></polyline>
 <g class="dest-pulse" id="destinationPulse" transform="translate(-100 -100)"><circle fill="#f7b642" opacity=".22" r="19"></circle><circle fill="#ffad20" r="10" stroke="#fff" stroke-width="3"></circle></g>
-<g class="origin-marker" id="originMarker" transform="translate(243 319)"><circle fill="#1fba85" r="14" stroke="white" stroke-width="4"></circle><circle fill="white" r="4"></circle><path d="M9 -11 L22 -29" stroke="white" stroke-width="4"></path><rect fill="#0e7456" height="29" rx="13" width="162" x="18" y="-55"></rect><text fill="white" text-anchor="middle" x="99" y="-36">PUNTO DE INICIO</text></g>
+<g class="origin-marker" id="originMarker" transform="translate(432 416)"><circle fill="#1fba85" r="9" stroke="white" stroke-width="3"></circle><circle fill="white" r="3"></circle></g>
 <g id="facMarkers"></g>
 </svg>
 </div></div>
