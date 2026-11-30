@@ -9,7 +9,7 @@ async function refresh(){
   publicHistory=h;
   $('testCount').textContent='Registros recientes: '+h.length;
   $('testStatus').textContent=live?'Datos reales recibidos del prototipo.':'En espera de datos del prototipo. El historial reciente se conserva mientras el servidor está activo.';
-  $('usb').textContent=live?'Conectado':'Desconectado';
+  $('usb').textContent=live?(data.transport==='wifi'?'Conectado · Wi-Fi':'Conectado · USB'):'Desconectado';
   $('lectura').textContent=x?.line||'Sin datos';
   $('fecha').textContent=x?new Date(x.time).toLocaleString('es-EC'):'—';
   $('destino-real').textContent=live?(x.dest||'Sin destino'):'—';

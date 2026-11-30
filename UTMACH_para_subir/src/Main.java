@@ -34,6 +34,8 @@ public class Main {
     ex.getResponseHeaders().set("Permissions-Policy","geolocation=()");
     String method = ex.getRequestMethod();
     String path=ex.getRequestURI().getPath();
+    if(path.equals("/api/esp32/exchange")){espExchange(ex);return;}
+    if(path.equals("/api/admin/esp32")){espAdmin(ex);return;}
     if(path.startsWith("/api/admin/")){admin(ex,path);return;}
     if(path.equals("/api/telemetry")){if(method.equals("GET")){telemetry(ex);return;}if(!method.equals("POST")){reply(ex,405,"text/plain",new byte[0]);return;}if(!authorized(ex)||!sameOrigin(ex)){reply(ex,403,"text/plain",new byte[0]);return;}telemetry(ex);return;}
     if(path.equals("/proyecto.html")){ex.getResponseHeaders().set("Location","/#nosotros");reply(ex,302,"text/plain",new byte[0]);return;}
@@ -105,6 +107,7 @@ public class Main {
   private static final java.util.regex.Pattern FRAME = java.util.regex.Pattern.compile("^STATE:(IDLE|ROUTE|DONE|ERROR)\\|([^|]{0,23})\\|([01]{7})\\|([01]{2})\\|([^|]{16})\\|([^|]{16})$");
   private static final java.util.ArrayDeque<String> HISTORY = new java.util.ArrayDeque<>();
   private static String current = "null";
+  private static String transport = "";
   private static long receivedAt = 0;
   private static String lastFrame = "";
   private static long lastHistory = 0;
@@ -113,18 +116,97 @@ public class Main {
     ex.getResponseHeaders().set("Cache-Control","no-store");
     String method=ex.getRequestMethod();
     if(method.equals("POST")){
-      String frame=new String(ex.getRequestBody().readNBytes(256),StandardCharsets.US_ASCII);
-      var m=FRAME.matcher(frame);
-      if(!m.matches() || frame.chars().anyMatch(c->c<32||c>126)){reply(ex,400,"text/plain",new byte[0]);return;}
-      long now=System.currentTimeMillis();receivedAt=now;
-      current="{\"time\":"+quote(java.time.Instant.ofEpochMilli(now).toString())+",\"state\":"+quote(m.group(1))+",\"dest\":"+quote(m.group(2))+",\"led\":"+quote(m.group(3))+",\"buzz\":"+quote(m.group(4))+",\"lcd\":["+quote(m.group(5))+","+quote(m.group(6))+"],\"line\":"+quote(frame)+"}";
-      if(!frame.equals(lastFrame)||now-lastHistory>=5000){HISTORY.addFirst(current);while(HISTORY.size()>100)HISTORY.removeLast();lastFrame=frame;lastHistory=now;}
+      byte[] bytes=ex.getRequestBody().readNBytes(257);
+      String frame=new String(bytes,StandardCharsets.US_ASCII);
+      if(bytes.length>256||!validFrame(frame)){reply(ex,400,"text/plain",new byte[0]);return;}
+      expireLease();
+      if(!controller.isEmpty()){reply(ex,409,"text/plain",new byte[0]);return;}
+      recordFrame(frame,"usb");
       reply(ex,200,"text/plain", "ok".getBytes(StandardCharsets.UTF_8));return;
     }
     if(!method.equals("GET")){reply(ex,405,"text/plain",new byte[0]);return;}
-    String json="{\"live\":"+(receivedAt>0&&System.currentTimeMillis()-receivedAt<4500)+",\"current\":"+current+",\"history\":["+String.join(",",HISTORY)+"]}";
+    String json="{\"live\":"+(receivedAt>0&&System.currentTimeMillis()-receivedAt<4500)+",\"transport\":"+quote(transport)+",\"current\":"+current+",\"history\":["+String.join(",",HISTORY)+"]}";
     reply(ex,200,"application/json; charset=UTF-8",json.getBytes(StandardCharsets.UTF_8));
   }
+
+  // ESP32: dispositivo autenticado por clave independiente. Una sola sesion operadora.
+  private static final String DEVICE_TOKEN=System.getenv().getOrDefault("ESP32_DEVICE_TOKEN","");
+  private static final java.util.ArrayDeque<Command> commands=new java.util.ArrayDeque<>();
+  private static final java.util.ArrayDeque<String> joys=new java.util.ArrayDeque<>();
+  private static final java.util.Set<String> DESTINOS=java.util.Set.of("medicina","empresariales","sociales","quimicas","civil","sistemas","laboratorio","bienestar","auditorio_antiguo","auditorio_principal","plaza");
+  private static String controller="",controllerSession="";
+  private static long leaseUntil=0,deviceSeen=0,unoSeen=0,nextSequence=System.currentTimeMillis()*1000L;
+  private record Command(long seq,String text,long expires){}
+  private static boolean validFrame(String f){return FRAME.matcher(f).matches()&&f.chars().allMatch(c->c>=32&&c<=126);}
+  private static void recordFrame(String frame,String source){
+    var m=FRAME.matcher(frame);if(!m.matches())return;
+    long now=System.currentTimeMillis();receivedAt=now;transport=source;
+    current="{\"time\":"+quote(java.time.Instant.ofEpochMilli(now).toString())+",\"state\":"+quote(m.group(1))+",\"dest\":"+quote(m.group(2))+",\"led\":"+quote(m.group(3))+",\"buzz\":"+quote(m.group(4))+",\"lcd\":["+quote(m.group(5))+","+quote(m.group(6))+"],\"line\":"+quote(frame)+"}";
+    if(!frame.equals(lastFrame)||now-lastHistory>=5000){HISTORY.addFirst(current);while(HISTORY.size()>100)HISTORY.removeLast();lastFrame=frame;lastHistory=now;}
+  }
+  private static void enqueue(String command){
+    if(command.equals("RESET")||command.equals("NO_ROUTE")||command.startsWith("DEST:"))commands.clear();
+    if(commands.size()>=16)commands.removeFirst();
+    nextSequence=Math.max(nextSequence+1,System.currentTimeMillis()*1000L);
+    commands.addLast(new Command(nextSequence,command,System.currentTimeMillis()+10000));
+  }
+  private static void clearLease(){
+    if(!controller.isEmpty()){controller="";controllerSession="";leaseUntil=0;joys.clear();enqueue("RESET");}
+  }
+  private static void expireLease(){
+    long now=System.currentTimeMillis();
+    if(!controller.isEmpty()&&(now>leaseUntil||sessions.getOrDefault(controllerSession,0L)<now))clearLease();
+    while(!commands.isEmpty()&&commands.peekFirst().expires()<now)commands.removeFirst();
+  }
+  private static boolean deviceOnline(){long now=System.currentTimeMillis();return deviceSeen>0&&now-deviceSeen<8000&&unoSeen>0&&now-unoSeen<8000;}
+  private static boolean validCommand(String c){
+    return c.equals("PING")||c.equals("RESET")||c.equals("NO_ROUTE")||c.equals("NAV:ARRIVED")||(c.startsWith("DEST:")&&DESTINOS.contains(c.substring(5)));
+  }
+  private static void plain(HttpExchange ex,int code,String value)throws IOException{reply(ex,code,"text/plain; charset=UTF-8",value.getBytes(StandardCharsets.UTF_8));}
+  private static synchronized void espExchange(HttpExchange ex)throws IOException{
+    ex.getResponseHeaders().set("Cache-Control","no-store");
+    if(!ex.getRequestMethod().equals("POST")){plain(ex,405,"");return;}
+    String auth=ex.getRequestHeaders().getFirst("Authorization");
+    if(DEVICE_TOKEN.length()<32||auth==null||!java.security.MessageDigest.isEqual(auth.getBytes(StandardCharsets.UTF_8),("Bearer "+DEVICE_TOKEN).getBytes(StandardCharsets.UTF_8))){plain(ex,401,"");return;}
+    byte[] bytes=ex.getRequestBody().readNBytes(2049);if(bytes.length>2048){plain(ex,400,"");return;}
+    String[] lines=new String(bytes,StandardCharsets.US_ASCII).split("\n");
+    if(lines.length==0||!lines[0].matches("ACK:[0-9]{1,18}")){plain(ex,400,"");return;}
+    long ack=Long.parseLong(lines[0].substring(4));
+    expireLease();deviceSeen=System.currentTimeMillis();
+    while(!commands.isEmpty()&&commands.peekFirst().seq()<=ack)commands.removeFirst();
+    for(int i=1;i<lines.length;i++){
+      String line=lines[i];
+      if(validFrame(line)){unoSeen=System.currentTimeMillis();if(!controller.isEmpty()||!transport.equals("usb")||unoSeen-receivedAt>4500)recordFrame(line,"wifi");}
+      else if(!controller.isEmpty()&&line.matches("JOY:(UP|DOWN|LEFT|RIGHT|OK)")&&joys.size()<24)joys.addLast(line.substring(4));
+    }
+    StringBuilder out=new StringBuilder();for(Command c:commands)out.append(c.seq()).append('|').append(c.text()).append('\n');
+    plain(ex,200,out.toString());
+  }
+  private static synchronized void espAdmin(HttpExchange ex)throws IOException{
+    ex.getResponseHeaders().set("Cache-Control","no-store");
+    if(!authorized(ex)){plain(ex,401,"");return;}
+    expireLease();
+    String id=ex.getRequestHeaders().getFirst("X-Orienta-Controller");
+    if(id==null||!id.matches("[a-f0-9-]{36}")){plain(ex,400,"");return;}
+    boolean owner=controller.equals(id)&&controllerSession.equals(sessionId(ex));
+    if(ex.getRequestMethod().equals("GET")){plain(ex,200,deviceOnline()?"ONLINE":"OFFLINE");return;}
+    if(!ex.getRequestMethod().equals("POST")||!sameOrigin(ex)){plain(ex,403,"");return;}
+    byte[] bytes=ex.getRequestBody().readNBytes(81);if(bytes.length>80){plain(ex,400,"");return;}
+    String action=new String(bytes,StandardCharsets.US_ASCII);
+    if(action.equals("CLAIM")){
+      if(!deviceOnline()||(!controller.isEmpty()&&!owner)){plain(ex,409,"No disponible");return;}
+      if(!owner){commands.clear();joys.clear();enqueue("RESET");}
+      controller=id;controllerSession=sessionId(ex);leaseUntil=System.currentTimeMillis()+12000;plain(ex,200,"OK");return;
+    }
+    if(!owner){plain(ex,409,"Sin control");return;}
+    if(action.equals("RELEASE")){clearLease();plain(ex,200,"OK");return;}
+    if(!deviceOnline()){clearLease();plain(ex,409,"Sin datos del Arduino");return;}
+    leaseUntil=System.currentTimeMillis()+12000;
+    if(action.equals("POLL")){String result=String.join("\n",joys);joys.clear();plain(ex,200,result);return;}
+    if(!validCommand(action)){plain(ex,400,"");return;}
+    enqueue(action);plain(ex,200,"OK");
+  }
+
   // IP de la laptop en la red local (para que el QR funcione desde el celular estando en localhost)
   private static String lanIp(){
     try{
